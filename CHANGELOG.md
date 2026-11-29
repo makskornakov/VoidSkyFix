@@ -2,6 +2,10 @@
 
 All settings are in **Mods → Void Sky Fix → Config** and apply immediately.
 
+## [1.0.10]
+
+- New setting **Night vision brightens sky** (`nightVisionAffectsSky`), off by default. Vanilla night vision brightens the fog color, which is also the color behind the sky, so at night a custom sky showed a bright blue band under the horizon. Now night vision only lights blocks; the sky and distant fog stay as dark as without it. Turn it on for vanilla behaviour.
+
 ## [1.0.9]
 
 - New setting **Fix void darkening in other mods** (`globalVoidFogFix`). Some mods copy the vanilla void darkening and bypass this mod's fix. For example, Biomes O' Plenty biome fog (Frost Forest and others) turned almost black below Y=32. With this setting on, those mods darken exactly like vanilla does with this mod's fix.

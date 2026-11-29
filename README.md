@@ -21,6 +21,7 @@ Open **Mods → Void Sky Fix → Config** in game. Changes apply immediately. By
 | `voidDarkenWholeSky` | `false` | Used only with `gradientSky`: void darkening darkens the whole sky. Off = only the horizon and below. |
 | `directionalSunset` | `false` | Used only with `gradientSky`: the sunrise/sunset glow is computed for each direction of the sky, replacing the vanilla glow fan and the fog that recolors when you turn the camera. |
 | `highDetailSky` | `false` | Used only with `gradientSky`: a denser sky mesh near the horizon, which removes faint lines in the gradient at sunrise and sunset. |
+| `nightVisionAffectsSky` | `false` | Off: night vision no longer brightens the fog and sky color, so a custom sky has no bright band under the horizon at night. Blocks are still lit by night vision. On = vanilla. |
 | `debugFog` | `false` | Diagnostics: shows the fog color at each rendering stage on the F3 screen. |
 
 If a resource pack has a custom sky (for example OptiFine Custom Sky), it already covers the sky above and below you, so you can turn the fixes off if anything looks wrong.

@@ -22,3 +22,5 @@ voidskyfix.config.highDetailSky=High detail sky
 voidskyfix.config.highDetailSky.tooltip=With Gradient sky: denser sky mesh near the horizon.\nRemoves faint lines in the gradient at sunrise and sunset.
 voidskyfix.config.debugFog=Debug: fog info on F3
 voidskyfix.config.debugFog.tooltip=Diagnostics. Shows the fog color at each rendering stage on the F3 screen (left side, [VSF] lines).
+voidskyfix.config.nightVisionAffectsSky=Night vision brightens sky
+voidskyfix.config.nightVisionAffectsSky.tooltip=Off: night vision no longer brightens the fog and sky color\n(the bright band under the horizon at night). Blocks are still lit by night vision.\nOn = vanilla behaviour.
