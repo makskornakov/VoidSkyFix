@@ -1,9 +1,12 @@
 package com.maksim.voidskyfix.mixins;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
@@ -154,6 +157,47 @@ public abstract class MixinEntityRenderer {
         SkyDome.fog[1] = fogColorGreen;
         SkyDome.fog[2] = fogColorBlue;
         if (VoidSkyFixConfig.debugFog) FogDebug.set(FogDebug.clearFog, fogColorRed, fogColorGreen, fogColorBlue);
+    }
+
+    // Night vision: vanilla scales the fog color in updateFogColor so its brightest channel becomes 1. That color is
+    // also the glClearColor behind the sky, so at night a custom sky gets a bright blue band under the horizon. With
+    // nightVisionAffectsSky off the night vision check in updateFogColor answers false; updateLightmap is a separate
+    // method, so blocks are still lit. Other potions (blindness) pass through. The call's owner in the bytecode is the
+    // static type of the receiver, so each variant is redirected (require = 0, only the matching ones apply).
+    @Unique
+    private static boolean voidskyfix$potion(EntityLivingBase entity, Potion potion) {
+        if (potion == Potion.nightVision && !VoidSkyFixConfig.nightVisionAffectsSky) return false;
+        return entity.isPotionActive(potion);
+    }
+
+    @Redirect(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/entity/EntityClientPlayerMP;isPotionActive(Lnet/minecraft/potion/Potion;)Z"),
+        require = 0)
+    private boolean voidskyfix$nightVisionClient(EntityClientPlayerMP entity, Potion potion) {
+        return voidskyfix$potion(entity, potion);
+    }
+
+    @Redirect(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/EntityPlayer;isPotionActive(Lnet/minecraft/potion/Potion;)Z"),
+        require = 0)
+    private boolean voidskyfix$nightVisionPlayer(EntityPlayer entity, Potion potion) {
+        return voidskyfix$potion(entity, potion);
+    }
+
+    @Redirect(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/EntityLivingBase;isPotionActive(Lnet/minecraft/potion/Potion;)Z"),
+        require = 0)
+    private boolean voidskyfix$nightVisionLiving(EntityLivingBase entity, Potion potion) {
+        return voidskyfix$potion(entity, potion);
     }
 
     // Vanilla bug with render distance > 16 chunks: the fog brightness multiplier fogColor1 targets

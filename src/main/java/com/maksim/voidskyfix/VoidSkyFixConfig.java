@@ -23,6 +23,7 @@ public final class VoidSkyFixConfig {
     public static boolean directionalSunset = false;
     public static boolean highDetailSky = false;
     public static boolean globalVoidFogFix = false;
+    public static boolean nightVisionAffectsSky = false;
     public static boolean debugFog = false;
 
     static {
@@ -101,6 +102,12 @@ public final class VoidSkyFixConfig {
             false,
             "With gradientSky: denser sky mesh near the horizon, removes faint lines in the gradient at sunrise/sunset.",
             LANG + "highDetailSky");
+        nightVisionAffectsSky = config.getBoolean(
+            "nightVisionAffectsSky",
+            Configuration.CATEGORY_GENERAL,
+            false,
+            "Off: night vision no longer brightens the fog/sky color (the bright band under the horizon at night with a custom sky). Blocks are still lit by night vision. On = vanilla.",
+            LANG + "nightVisionAffectsSky");
         debugFog = config.getBoolean(
             "debugFog",
             Configuration.CATEGORY_GENERAL,
