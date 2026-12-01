@@ -2,6 +2,11 @@
 
 All settings are in **Mods → Void Sky Fix → Config** and apply immediately.
 
+## [1.0.11]
+
+- New setting **Stable fog under a custom sky** (`stableCustomSkyFog`), on by default. A custom sky renderer (Personal Space sky types, planets) draws stars and planets but not a background, so the lower half of the sky shows the fog color. That color followed the biome (a desert gave a gray-blue band), night vision (a bright band at night) and the light where you stand (a darker band under a roof). In such dimensions it now uses the Plains sky color, ignores night vision and does not darken indoors; day and night still change it, and water, lava and blindness stay vanilla.
+- It replaces **Night vision brightens sky** (`nightVisionAffectsSky`) from 1.0.10. In dimensions without a custom sky, night vision brightens the fog as in vanilla again.
+
 ## [1.0.10]
 
 - New setting **Night vision brightens sky** (`nightVisionAffectsSky`), off by default. Vanilla night vision brightens the fog color, which is also the color behind the sky, so at night a custom sky showed a bright blue band under the horizon. Now night vision only lights blocks; the sky and distant fog stay as dark as without it. Turn it on for vanilla behaviour.

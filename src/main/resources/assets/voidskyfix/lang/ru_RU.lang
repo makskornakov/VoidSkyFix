@@ -22,5 +22,7 @@ voidskyfix.config.highDetailSky=Детальное небо
 voidskyfix.config.highDetailSky.tooltip=С градиентным небом: более густая сетка неба у горизонта.\nУбирает тонкие линии в градиенте на рассвете и закате.
 voidskyfix.config.debugFog=Отладка: туман в F3
 voidskyfix.config.debugFog.tooltip=Диагностика. Показывает цвет тумана на каждом шаге отрисовки на экране F3 (слева, строки [VSF]).
-voidskyfix.config.nightVisionAffectsSky=Ночное зрение осветляет небо
-voidskyfix.config.nightVisionAffectsSky.tooltip=Выкл: ночное зрение больше не осветляет цвет тумана и неба\n(светлая полоса под горизонтом ночью). Блоки ночное зрение по-прежнему освещает.\nВкл = как в ванилле.
+voidskyfix.config.stableCustomSkyFog=Стабильный туман под кастомным небом
+voidskyfix.config.stableCustomSkyFog.tooltip=В измерениях со своим небом (Personal Space, планеты) цвет за небом и туман
+больше не зависят от биома, ночного зрения и крыши над головой:
+нижняя половина неба везде одинаковая. День/ночь, вода, лава и слепота как в ванилле.

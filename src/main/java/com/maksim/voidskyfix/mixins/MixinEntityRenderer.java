@@ -3,6 +3,7 @@ package com.maksim.voidskyfix.mixins;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -159,14 +160,14 @@ public abstract class MixinEntityRenderer {
         if (VoidSkyFixConfig.debugFog) FogDebug.set(FogDebug.clearFog, fogColorRed, fogColorGreen, fogColorBlue);
     }
 
-    // Night vision: vanilla scales the fog color in updateFogColor so its brightest channel becomes 1. That color is
-    // also the glClearColor behind the sky, so at night a custom sky gets a bright blue band under the horizon. With
-    // nightVisionAffectsSky off the night vision check in updateFogColor answers false; updateLightmap is a separate
-    // method, so blocks are still lit. Other potions (blindness) pass through. The call's owner in the bytecode is the
-    // static type of the receiver, so each variant is redirected (require = 0, only the matching ones apply).
+    // stableCustomSkyFog, night vision: vanilla scales the fog color in updateFogColor so its brightest channel
+    // becomes 1. That color is also the glClearColor behind a custom sky, so at night the lower half of the sky turned
+    // bright blue. In worlds with their own sky renderer the night vision check in updateFogColor answers false;
+    // updateLightmap is a separate method, so blocks are still lit. Other potions (blindness) pass through. The call's
+    // owner in the bytecode is the static type of the receiver, so each variant is redirected (require = 0).
     @Unique
     private static boolean voidskyfix$potion(EntityLivingBase entity, Potion potion) {
-        if (potion == Potion.nightVision && !VoidSkyFixConfig.nightVisionAffectsSky) return false;
+        if (potion == Potion.nightVision && VoidSkyFixConfig.stableCustomSkyFogActive(entity.worldObj)) return false;
         return entity.isPotionActive(potion);
     }
 
@@ -203,8 +204,21 @@ public abstract class MixinEntityRenderer {
     // Vanilla bug with render distance > 16 chunks: the fog brightness multiplier fogColor1 targets
     // light * (1 - rd/16) + rd/16, which goes above 1 in the dark (up to 2x at 32 chunks) and turns the fog
     // bright turquoise below Y=0 or in caves. Vanilla's slider stops at 16, where it is exactly 1 at most.
+    //
+    // stableCustomSkyFog: the same multiplier follows the light where the player stands, so under a roof or indoors
+    // the fog and the lower half of a custom sky got darker. In worlds with their own sky renderer it stays 1
+    // (except under water/lava, where vanilla keeps its own fog).
     @Inject(method = "updateRenderer", at = @At("TAIL"), require = 0)
     private void voidskyfix$clampFogBrightness(CallbackInfo ci) {
         if (VoidSkyFixConfig.fixFogBrightness && fogColor1 > 1.0F) fogColor1 = 1.0F;
+        WorldClient world = this.mc.theWorld;
+        EntityLivingBase viewer = this.mc.renderViewEntity;
+        if (viewer != null && VoidSkyFixConfig.stableCustomSkyFogActive(world)
+            && !ActiveRenderInfo.getBlockAtEntityViewpoint(world, viewer, 1.0F)
+                .getMaterial()
+                .isLiquid()) {
+            fogColor1 = 1.0F;
+            fogColor2 = 1.0F;
+        }
     }
 }

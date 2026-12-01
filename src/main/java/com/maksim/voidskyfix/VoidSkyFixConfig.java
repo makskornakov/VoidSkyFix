@@ -23,7 +23,7 @@ public final class VoidSkyFixConfig {
     public static boolean directionalSunset = false;
     public static boolean highDetailSky = false;
     public static boolean globalVoidFogFix = false;
-    public static boolean nightVisionAffectsSky = false;
+    public static boolean stableCustomSkyFog = true;
     public static boolean debugFog = false;
 
     static {
@@ -102,12 +102,12 @@ public final class VoidSkyFixConfig {
             false,
             "With gradientSky: denser sky mesh near the horizon, removes faint lines in the gradient at sunrise/sunset.",
             LANG + "highDetailSky");
-        nightVisionAffectsSky = config.getBoolean(
-            "nightVisionAffectsSky",
+        stableCustomSkyFog = config.getBoolean(
+            "stableCustomSkyFog",
             Configuration.CATEGORY_GENERAL,
-            false,
-            "Off: night vision no longer brightens the fog/sky color (the bright band under the horizon at night with a custom sky). Blocks are still lit by night vision. On = vanilla.",
-            LANG + "nightVisionAffectsSky");
+            true,
+            "In dimensions with their own sky renderer (Personal Space sky types, planets): the color behind the sky and the fog no longer depend on the biome (always the Plains sky color), night vision or standing under a roof, so the lower half of the custom sky looks the same everywhere. Day and night still change it; water, lava and blindness stay vanilla.",
+            LANG + "stableCustomSkyFog");
         debugFog = config.getBoolean(
             "debugFog",
             Configuration.CATEGORY_GENERAL,
@@ -116,6 +116,13 @@ public final class VoidSkyFixConfig {
             LANG + "debugFog");
 
         if (config.hasChanged()) config.save();
+    }
+
+    /** stableCustomSkyFog applies to this world: it has its own sky renderer (client side). */
+    public static boolean stableCustomSkyFogActive(net.minecraft.world.World world) {
+        return stableCustomSkyFog && world != null
+            && world.isRemote
+            && world.provider.getSkyRenderer() != null;
     }
 
     public static boolean directionalSunsetActive() {
