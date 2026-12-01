@@ -112,20 +112,22 @@ public abstract class MixinEntityRenderer {
     // custom sky changed color in a desert. In worlds with their own sky renderer the same formula runs with the
     // Plains sky color. Only when the provider uses that default path (Personal Space with the day/night cycle);
     // providers with their own fixed sky color (Personal Space with fixed day or night, planets) are kept.
-    @Redirect(
-        method = "updateFogColor",
-        at = @At(
-            value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/WorldClient;getSkyColor(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/util/Vec3;"),
-        require = 0)
-    private Vec3 voidskyfix$fogSkyColor(WorldClient world, Entity camera, float partialTicks) {
-        return voidskyfix$skyColor(world, camera, partialTicks);
+    // Not a @Redirect: Galacticraft already redirects this getSkyColor call (required), and a second redirect of the
+    // same call leaves its injector without a target and crashes the game. Here the result is adjusted when it is
+    // stored in the first Vec3 local (the sky color), after any redirect.
+    @ModifyVariable(method = "updateFogColor", at = @At(value = "STORE", ordinal = 0), ordinal = 0, require = 0)
+    private Vec3 voidskyfix$fogSkyColor(Vec3 sky) {
+        return voidskyfix$stableSky(this.mc.theWorld, this.mc.renderViewEntity, SkyDome.partialTicks, sky);
     }
 
     @Unique
     private static Vec3 voidskyfix$skyColor(WorldClient world, Entity camera, float partialTicks) {
-        Vec3 sky = world.getSkyColor(camera, partialTicks);
-        if (!VoidSkyFixConfig.stableCustomSkyFogActive(world)) return sky;
+        return voidskyfix$stableSky(world, camera, partialTicks, world.getSkyColor(camera, partialTicks));
+    }
+
+    @Unique
+    private static Vec3 voidskyfix$stableSky(WorldClient world, Entity camera, float partialTicks, Vec3 sky) {
+        if (sky == null || camera == null || !VoidSkyFixConfig.stableCustomSkyFogActive(world)) return sky;
         Vec3 body = world.getSkyColorBody(camera, partialTicks);
         if (sky.xCoord != body.xCoord || sky.yCoord != body.yCoord || sky.zCoord != body.zCoord) return sky;
 
