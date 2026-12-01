@@ -5,12 +5,14 @@ import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
+import net.minecraft.world.biome.BiomeGenBase;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -75,7 +77,7 @@ public abstract class MixinEntityRenderer {
         if (world == null || viewer == null || !world.provider.isSurfaceWorld()) return;
 
         // Already includes biome color, time of day, rain, thunder and lightning flashes.
-        Vec3 sky = world.getSkyColor(viewer, partialTicks);
+        Vec3 sky = voidskyfix$skyColor(world, viewer, partialTicks);
         float r = (float) sky.xCoord;
         float g = (float) sky.yCoord;
         float b = (float) sky.zCoord;
@@ -103,6 +105,54 @@ public abstract class MixinEntityRenderer {
         this.fogColorRed = r;
         this.fogColorGreen = g;
         this.fogColorBlue = b;
+    }
+
+    // stableCustomSkyFog, biomes: World.getSkyColorBody takes the sky color of the biomes around the player (Forge
+    // blends them), and the fog, i.e. the color behind a custom sky, is blended towards it, so the lower half of a
+    // custom sky changed color in a desert. In worlds with their own sky renderer the same formula runs with the
+    // Plains sky color. Only when the provider uses that default path (Personal Space with the day/night cycle);
+    // providers with their own fixed sky color (Personal Space with fixed day or night, planets) are kept.
+    @Redirect(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/WorldClient;getSkyColor(Lnet/minecraft/entity/Entity;F)Lnet/minecraft/util/Vec3;"),
+        require = 0)
+    private Vec3 voidskyfix$fogSkyColor(WorldClient world, Entity camera, float partialTicks) {
+        return voidskyfix$skyColor(world, camera, partialTicks);
+    }
+
+    @Unique
+    private static Vec3 voidskyfix$skyColor(WorldClient world, Entity camera, float partialTicks) {
+        Vec3 sky = world.getSkyColor(camera, partialTicks);
+        if (!VoidSkyFixConfig.stableCustomSkyFogActive(world)) return sky;
+        Vec3 body = world.getSkyColorBody(camera, partialTicks);
+        if (sky.xCoord != body.xCoord || sky.yCoord != body.yCoord || sky.zCoord != body.zCoord) return sky;
+
+        // Same steps as World.getSkyColorBody, with the Plains color instead of the biome blend.
+        float light = MathHelper.cos(world.getCelestialAngle(partialTicks) * (float) Math.PI * 2.0F) * 2.0F + 0.5F;
+        light = MathHelper.clamp_float(light, 0.0F, 1.0F);
+        int color = BiomeGenBase.plains.getSkyColorByTemp(BiomeGenBase.plains.temperature);
+        float r = (color >> 16 & 255) / 255.0F * light;
+        float g = (color >> 8 & 255) / 255.0F * light;
+        float b = (color & 255) / 255.0F * light;
+        float rain = world.getRainStrength(partialTicks);
+        if (rain > 0.0F) {
+            float grey = (r * 0.3F + g * 0.59F + b * 0.11F) * 0.6F;
+            float keep = 1.0F - rain * 0.75F;
+            r = r * keep + grey * (1.0F - keep);
+            g = g * keep + grey * (1.0F - keep);
+            b = b * keep + grey * (1.0F - keep);
+        }
+        float thunder = world.getWeightedThunderStrength(partialTicks);
+        if (thunder > 0.0F) {
+            float grey = (r * 0.3F + g * 0.59F + b * 0.11F) * 0.2F;
+            float keep = 1.0F - thunder * 0.75F;
+            r = r * keep + grey * (1.0F - keep);
+            g = g * keep + grey * (1.0F - keep);
+            b = b * keep + grey * (1.0F - keep);
+        }
+        return Vec3.createVectorHelper(r, g, b);
     }
 
     // directionalSunset: no camera-dependent sunrise tint in the fog (the dome tints each direction itself).
