@@ -120,9 +120,7 @@ public final class VoidSkyFixConfig {
 
     /** stableCustomSkyFog applies to this world: it has its own sky renderer (client side). */
     public static boolean stableCustomSkyFogActive(net.minecraft.world.World world) {
-        return stableCustomSkyFog && world != null
-            && world.isRemote
-            && world.provider.getSkyRenderer() != null;
+        return stableCustomSkyFog && world != null && world.isRemote && world.provider.getSkyRenderer() != null;
     }
 
     public static boolean directionalSunsetActive() {
