@@ -14,6 +14,7 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.BiomeGenBase;
 
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -55,6 +56,7 @@ public abstract class MixinEntityRenderer {
     @Inject(method = "updateFogColor", at = @At("HEAD"), require = 0)
     private void voidskyfix$fogFrameStart(float partialTicks, CallbackInfo ci) {
         SkyDome.partialTicks = partialTicks;
+        voidskyfix$fogCaptured = false;
     }
 
     @Inject(
@@ -155,6 +157,52 @@ public abstract class MixinEntityRenderer {
             b = b * keep + grey * (1.0F - keep);
         }
         return Vec3.createVectorHelper(r, g, b);
+    }
+
+    // stableCustomSkyFog, mods: Forge posts EntityViewRenderEvent.FogColors right before glClearColor, and a mod there
+    // blends the fog with the biomes in a radius around the player (seen with debugFog: identical up to pre-void,
+    // different only in clearColor, and in between near a biome border). In worlds with their own sky renderer the
+    // color from before the event (vanilla, night vision, blindness, void fog already applied) is put back at the end,
+    // into the fields and into glClearColor. Not in water or lava, and not a redirect, so no conflict with other mods.
+    @Unique
+    private float voidskyfix$fogR, voidskyfix$fogG, voidskyfix$fogB;
+
+    @Unique
+    private boolean voidskyfix$fogCaptured;
+
+    @Unique
+    private boolean voidskyfix$stableHere() {
+        WorldClient world = this.mc.theWorld;
+        EntityLivingBase viewer = this.mc.renderViewEntity;
+        return viewer != null && VoidSkyFixConfig.stableCustomSkyFogActive(world)
+            && !ActiveRenderInfo.getBlockAtEntityViewpoint(world, viewer, 1.0F)
+                .getMaterial()
+                .isLiquid();
+    }
+
+    @Inject(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcpw/mods/fml/common/eventhandler/EventBus;post(Lcpw/mods/fml/common/eventhandler/Event;)Z",
+            remap = false),
+        require = 0)
+    private void voidskyfix$beforeFogEvent(float partialTicks, CallbackInfo ci) {
+        if (!voidskyfix$stableHere()) return;
+        voidskyfix$fogR = fogColorRed;
+        voidskyfix$fogG = fogColorGreen;
+        voidskyfix$fogB = fogColorBlue;
+        voidskyfix$fogCaptured = true;
+    }
+
+    @Inject(method = "updateFogColor", at = @At("TAIL"), require = 0)
+    private void voidskyfix$afterFogEvent(float partialTicks, CallbackInfo ci) {
+        if (!voidskyfix$fogCaptured) return;
+        voidskyfix$fogCaptured = false;
+        fogColorRed = voidskyfix$fogR;
+        fogColorGreen = voidskyfix$fogG;
+        fogColorBlue = voidskyfix$fogB;
+        GL11.glClearColor(fogColorRed, fogColorGreen, fogColorBlue, 0.0F);
     }
 
     // directionalSunset: no camera-dependent sunrise tint in the fog (the dome tints each direction itself).
@@ -263,12 +311,7 @@ public abstract class MixinEntityRenderer {
     @Inject(method = "updateRenderer", at = @At("TAIL"), require = 0)
     private void voidskyfix$clampFogBrightness(CallbackInfo ci) {
         if (VoidSkyFixConfig.fixFogBrightness && fogColor1 > 1.0F) fogColor1 = 1.0F;
-        WorldClient world = this.mc.theWorld;
-        EntityLivingBase viewer = this.mc.renderViewEntity;
-        if (viewer != null && VoidSkyFixConfig.stableCustomSkyFogActive(world)
-            && !ActiveRenderInfo.getBlockAtEntityViewpoint(world, viewer, 1.0F)
-                .getMaterial()
-                .isLiquid()) {
+        if (voidskyfix$stableHere()) {
             fogColor1 = 1.0F;
             fogColor2 = 1.0F;
         }
