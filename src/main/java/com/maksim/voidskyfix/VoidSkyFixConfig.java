@@ -23,8 +23,14 @@ public final class VoidSkyFixConfig {
     public static boolean directionalSunset = false;
     public static boolean highDetailSky = false;
     public static boolean globalVoidFogFix = false;
-    public static boolean nightVisionAffectsSky = false;
+    public static boolean stableCustomSkyFog = true;
     public static boolean debugFog = false;
+    /** off / day / night: the time of day drawn on this client (sky, sun, moon, stars, light); the server keeps its own. */
+    public static String clientTime = "off";
+    /** clientTime as a number, read on every sky call: 0 = off, 1 = day, 2 = night. */
+    public static int clientTimeMode = 0;
+
+    public static final String[] CLIENT_TIME_MODES = { "off", "day", "night" };
 
     static {
         File dir = Launch.minecraftHome != null ? new File(Launch.minecraftHome, "config") : new File("config");
@@ -102,12 +108,12 @@ public final class VoidSkyFixConfig {
             false,
             "With gradientSky: denser sky mesh near the horizon, removes faint lines in the gradient at sunrise/sunset.",
             LANG + "highDetailSky");
-        nightVisionAffectsSky = config.getBoolean(
-            "nightVisionAffectsSky",
+        stableCustomSkyFog = config.getBoolean(
+            "stableCustomSkyFog",
             Configuration.CATEGORY_GENERAL,
-            false,
-            "Off: night vision no longer brightens the fog/sky color (the bright band under the horizon at night with a custom sky). Blocks are still lit by night vision. On = vanilla.",
-            LANG + "nightVisionAffectsSky");
+            true,
+            "In dimensions with their own sky renderer (Personal Space sky types, planets): the color behind the sky and the fog no longer depend on the biome (always the Plains sky color), night vision or standing under a roof, so the lower half of the custom sky looks the same everywhere. Day and night still change it; water, lava and blindness stay vanilla.",
+            LANG + "stableCustomSkyFog");
         debugFog = config.getBoolean(
             "debugFog",
             Configuration.CATEGORY_GENERAL,
@@ -115,7 +121,21 @@ public final class VoidSkyFixConfig {
             "Diagnostics: show fog color at each rendering stage on the F3 screen.",
             LANG + "debugFog");
 
+        clientTime = config.getString(
+            "clientTime",
+            Configuration.CATEGORY_GENERAL,
+            "off",
+            "Time of day you see: off = real time, day = always noon, night = always midnight. Only drawn on your screen (sky, sun, moon, stars, block light); the server keeps the real time, so crops, mob spawning and machines are unaffected. Not in dimensions without a sky (Nether, End).",
+            CLIENT_TIME_MODES,
+            LANG + "clientTime");
+        clientTimeMode = "day".equals(clientTime) ? 1 : "night".equals(clientTime) ? 2 : 0;
+
         if (config.hasChanged()) config.save();
+    }
+
+    /** stableCustomSkyFog applies to this world: it has its own sky renderer (client side). */
+    public static boolean stableCustomSkyFogActive(net.minecraft.world.World world) {
+        return stableCustomSkyFog && world != null && world.isRemote && world.provider.getSkyRenderer() != null;
     }
 
     public static boolean directionalSunsetActive() {

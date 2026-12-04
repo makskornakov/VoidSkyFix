@@ -22,5 +22,9 @@ voidskyfix.config.highDetailSky=High detail sky
 voidskyfix.config.highDetailSky.tooltip=With Gradient sky: denser sky mesh near the horizon.\nRemoves faint lines in the gradient at sunrise and sunset.
 voidskyfix.config.debugFog=Debug: fog info on F3
 voidskyfix.config.debugFog.tooltip=Diagnostics. Shows the fog color at each rendering stage on the F3 screen (left side, [VSF] lines).
-voidskyfix.config.nightVisionAffectsSky=Night vision brightens sky
-voidskyfix.config.nightVisionAffectsSky.tooltip=Off: night vision no longer brightens the fog and sky color\n(the bright band under the horizon at night). Blocks are still lit by night vision.\nOn = vanilla behaviour.
+voidskyfix.config.stableCustomSkyFog=Stable fog under a custom sky
+voidskyfix.config.stableCustomSkyFog.tooltip=In dimensions with their own sky (Personal Space, planets) the color behind the sky
+and the fog no longer depend on the biome, night vision or a roof over you:
+the lower half of the sky looks the same everywhere. Day/night, water, lava and blindness stay vanilla.
+voidskyfix.config.clientTime=Time of day you see
+voidskyfix.config.clientTime.tooltip=Only on your screen: off = real time, day = always noon, night = always midnight. Sky, sun, moon, stars and block light follow it; the server keeps the real time, so crops, mobs and machines are unaffected. Not in the Nether or the End.

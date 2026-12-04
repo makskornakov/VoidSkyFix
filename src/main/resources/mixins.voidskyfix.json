@@ -6,6 +6,6 @@
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
   "mixins": [],
-  "client": ["MixinRenderGlobal", "MixinEntityRenderer", "MixinWorldProvider"],
+  "client": ["MixinRenderGlobal", "MixinEntityRenderer", "MixinWorldProvider", "MixinWorld"],
   "server": []
 }

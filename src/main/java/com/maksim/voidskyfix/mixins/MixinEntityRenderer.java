@@ -3,14 +3,18 @@ package com.maksim.voidskyfix.mixins;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.WorldProvider;
+import net.minecraft.world.biome.BiomeGenBase;
 
+import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -52,6 +56,7 @@ public abstract class MixinEntityRenderer {
     @Inject(method = "updateFogColor", at = @At("HEAD"), require = 0)
     private void voidskyfix$fogFrameStart(float partialTicks, CallbackInfo ci) {
         SkyDome.partialTicks = partialTicks;
+        voidskyfix$fogCaptured = false;
     }
 
     @Inject(
@@ -74,7 +79,7 @@ public abstract class MixinEntityRenderer {
         if (world == null || viewer == null || !world.provider.isSurfaceWorld()) return;
 
         // Already includes biome color, time of day, rain, thunder and lightning flashes.
-        Vec3 sky = world.getSkyColor(viewer, partialTicks);
+        Vec3 sky = voidskyfix$skyColor(world, viewer, partialTicks);
         float r = (float) sky.xCoord;
         float g = (float) sky.yCoord;
         float b = (float) sky.zCoord;
@@ -102,6 +107,102 @@ public abstract class MixinEntityRenderer {
         this.fogColorRed = r;
         this.fogColorGreen = g;
         this.fogColorBlue = b;
+    }
+
+    // stableCustomSkyFog, biomes: World.getSkyColorBody takes the sky color of the biomes around the player (Forge
+    // blends them), and the fog, i.e. the color behind a custom sky, is blended towards it, so the lower half of a
+    // custom sky changed color in a desert. In worlds with their own sky renderer the same formula runs with the
+    // Plains sky color. Only when the provider uses that default path (Personal Space with the day/night cycle);
+    // providers with their own fixed sky color (Personal Space with fixed day or night, planets) are kept.
+    // Not a @Redirect: Galacticraft already redirects this getSkyColor call (required), and a second redirect of the
+    // same call leaves its injector without a target and crashes the game. Here the result is adjusted when it is
+    // stored in the first Vec3 local (the sky color), after any redirect.
+    @ModifyVariable(method = "updateFogColor", at = @At(value = "STORE", ordinal = 0), ordinal = 0, require = 0)
+    private Vec3 voidskyfix$fogSkyColor(Vec3 sky) {
+        return voidskyfix$stableSky(this.mc.theWorld, this.mc.renderViewEntity, SkyDome.partialTicks, sky);
+    }
+
+    @Unique
+    private static Vec3 voidskyfix$skyColor(WorldClient world, Entity camera, float partialTicks) {
+        return voidskyfix$stableSky(world, camera, partialTicks, world.getSkyColor(camera, partialTicks));
+    }
+
+    @Unique
+    private static Vec3 voidskyfix$stableSky(WorldClient world, Entity camera, float partialTicks, Vec3 sky) {
+        if (sky == null || camera == null || !VoidSkyFixConfig.stableCustomSkyFogActive(world)) return sky;
+        Vec3 body = world.getSkyColorBody(camera, partialTicks);
+        if (sky.xCoord != body.xCoord || sky.yCoord != body.yCoord || sky.zCoord != body.zCoord) return sky;
+
+        // Same steps as World.getSkyColorBody, with the Plains color instead of the biome blend.
+        float light = MathHelper.cos(world.getCelestialAngle(partialTicks) * (float) Math.PI * 2.0F) * 2.0F + 0.5F;
+        light = MathHelper.clamp_float(light, 0.0F, 1.0F);
+        int color = BiomeGenBase.plains.getSkyColorByTemp(BiomeGenBase.plains.temperature);
+        float r = (color >> 16 & 255) / 255.0F * light;
+        float g = (color >> 8 & 255) / 255.0F * light;
+        float b = (color & 255) / 255.0F * light;
+        float rain = world.getRainStrength(partialTicks);
+        if (rain > 0.0F) {
+            float grey = (r * 0.3F + g * 0.59F + b * 0.11F) * 0.6F;
+            float keep = 1.0F - rain * 0.75F;
+            r = r * keep + grey * (1.0F - keep);
+            g = g * keep + grey * (1.0F - keep);
+            b = b * keep + grey * (1.0F - keep);
+        }
+        float thunder = world.getWeightedThunderStrength(partialTicks);
+        if (thunder > 0.0F) {
+            float grey = (r * 0.3F + g * 0.59F + b * 0.11F) * 0.2F;
+            float keep = 1.0F - thunder * 0.75F;
+            r = r * keep + grey * (1.0F - keep);
+            g = g * keep + grey * (1.0F - keep);
+            b = b * keep + grey * (1.0F - keep);
+        }
+        return Vec3.createVectorHelper(r, g, b);
+    }
+
+    // stableCustomSkyFog, mods: Forge posts EntityViewRenderEvent.FogColors right before glClearColor, and a mod there
+    // blends the fog with the biomes in a radius around the player (seen with debugFog: identical up to pre-void,
+    // different only in clearColor, and in between near a biome border). In worlds with their own sky renderer the
+    // color from before the event (vanilla, night vision, blindness, void fog already applied) is put back at the end,
+    // into the fields and into glClearColor. Not in water or lava, and not a redirect, so no conflict with other mods.
+    @Unique
+    private float voidskyfix$fogR, voidskyfix$fogG, voidskyfix$fogB;
+
+    @Unique
+    private boolean voidskyfix$fogCaptured;
+
+    @Unique
+    private boolean voidskyfix$stableHere() {
+        WorldClient world = this.mc.theWorld;
+        EntityLivingBase viewer = this.mc.renderViewEntity;
+        return viewer != null && VoidSkyFixConfig.stableCustomSkyFogActive(world)
+            && !ActiveRenderInfo.getBlockAtEntityViewpoint(world, viewer, 1.0F)
+                .getMaterial()
+                .isLiquid();
+    }
+
+    @Inject(
+        method = "updateFogColor",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcpw/mods/fml/common/eventhandler/EventBus;post(Lcpw/mods/fml/common/eventhandler/Event;)Z",
+            remap = false),
+        require = 0)
+    private void voidskyfix$beforeFogEvent(float partialTicks, CallbackInfo ci) {
+        if (!voidskyfix$stableHere()) return;
+        voidskyfix$fogR = fogColorRed;
+        voidskyfix$fogG = fogColorGreen;
+        voidskyfix$fogB = fogColorBlue;
+        voidskyfix$fogCaptured = true;
+    }
+
+    @Inject(method = "updateFogColor", at = @At("TAIL"), require = 0)
+    private void voidskyfix$afterFogEvent(float partialTicks, CallbackInfo ci) {
+        if (!voidskyfix$fogCaptured) return;
+        voidskyfix$fogCaptured = false;
+        fogColorRed = voidskyfix$fogR;
+        fogColorGreen = voidskyfix$fogG;
+        fogColorBlue = voidskyfix$fogB;
+        GL11.glClearColor(fogColorRed, fogColorGreen, fogColorBlue, 0.0F);
     }
 
     // directionalSunset: no camera-dependent sunrise tint in the fog (the dome tints each direction itself).
@@ -159,14 +260,14 @@ public abstract class MixinEntityRenderer {
         if (VoidSkyFixConfig.debugFog) FogDebug.set(FogDebug.clearFog, fogColorRed, fogColorGreen, fogColorBlue);
     }
 
-    // Night vision: vanilla scales the fog color in updateFogColor so its brightest channel becomes 1. That color is
-    // also the glClearColor behind the sky, so at night a custom sky gets a bright blue band under the horizon. With
-    // nightVisionAffectsSky off the night vision check in updateFogColor answers false; updateLightmap is a separate
-    // method, so blocks are still lit. Other potions (blindness) pass through. The call's owner in the bytecode is the
-    // static type of the receiver, so each variant is redirected (require = 0, only the matching ones apply).
+    // stableCustomSkyFog, night vision: vanilla scales the fog color in updateFogColor so its brightest channel
+    // becomes 1. That color is also the glClearColor behind a custom sky, so at night the lower half of the sky turned
+    // bright blue. In worlds with their own sky renderer the night vision check in updateFogColor answers false;
+    // updateLightmap is a separate method, so blocks are still lit. Other potions (blindness) pass through. The call's
+    // owner in the bytecode is the static type of the receiver, so each variant is redirected (require = 0).
     @Unique
     private static boolean voidskyfix$potion(EntityLivingBase entity, Potion potion) {
-        if (potion == Potion.nightVision && !VoidSkyFixConfig.nightVisionAffectsSky) return false;
+        if (potion == Potion.nightVision && VoidSkyFixConfig.stableCustomSkyFogActive(entity.worldObj)) return false;
         return entity.isPotionActive(potion);
     }
 
@@ -203,8 +304,16 @@ public abstract class MixinEntityRenderer {
     // Vanilla bug with render distance > 16 chunks: the fog brightness multiplier fogColor1 targets
     // light * (1 - rd/16) + rd/16, which goes above 1 in the dark (up to 2x at 32 chunks) and turns the fog
     // bright turquoise below Y=0 or in caves. Vanilla's slider stops at 16, where it is exactly 1 at most.
+    //
+    // stableCustomSkyFog: the same multiplier follows the light where the player stands, so under a roof or indoors
+    // the fog and the lower half of a custom sky got darker. In worlds with their own sky renderer it stays 1
+    // (except under water/lava, where vanilla keeps its own fog).
     @Inject(method = "updateRenderer", at = @At("TAIL"), require = 0)
     private void voidskyfix$clampFogBrightness(CallbackInfo ci) {
         if (VoidSkyFixConfig.fixFogBrightness && fogColor1 > 1.0F) fogColor1 = 1.0F;
+        if (voidskyfix$stableHere()) {
+            fogColor1 = 1.0F;
+            fogColor2 = 1.0F;
+        }
     }
 }
