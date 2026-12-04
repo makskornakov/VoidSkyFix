@@ -2,6 +2,10 @@
 
 All settings are in **Mods → Void Sky Fix → Config** and apply immediately.
 
+## [1.0.14]
+
+- New setting **Time of day you see** (`clientTime`): `off` (default), `day` or `night`. Your client draws a fixed time of day, noon or midnight, including the sky, sun, moon, stars and block light, while the server keeps the real time. Example: Personal Space locked to day so crops grow, but you see night. Each player picks it for themselves. Not in dimensions without a sky (Nether, End). Shaders that read the world time directly may still follow the real time.
+
 ## [1.0.13]
 
 - New setting **Stable fog under a custom sky** (`stableCustomSkyFog`), on by default. A custom sky renderer (Personal Space sky types, planets) draws stars and planets but not a background, so the lower half of the sky shows the fog color. That color followed the biome (a desert gave a gray-blue band, also blended in by mods through Forge's fog color event), night vision (a bright band at night) and the light where you stand (a darker band under a roof). In such dimensions it now uses the Plains sky color, ignores night vision and does not darken indoors; day and night still change it, and water, lava and blindness stay vanilla.

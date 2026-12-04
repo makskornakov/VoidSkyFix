@@ -22,6 +22,7 @@ Open **Mods → Void Sky Fix → Config** in game. Changes apply immediately. By
 | `directionalSunset` | `false` | Used only with `gradientSky`: the sunrise/sunset glow is computed for each direction of the sky, replacing the vanilla glow fan and the fog that recolors when you turn the camera. |
 | `highDetailSky` | `false` | Used only with `gradientSky`: a denser sky mesh near the horizon, which removes faint lines in the gradient at sunrise and sunset. |
 | `stableCustomSkyFog` | `true` | In dimensions with their own sky renderer (Personal Space sky types, planets) the color behind the sky and the fog no longer depend on the biome (always the Plains sky color), night vision or a roof over you. Day/night still changes it; water, lava and blindness stay vanilla. |
+| `clientTime` | `off` | Time of day drawn on your screen: `off` (real time), `day` (always noon) or `night` (always midnight). Sky, sun, moon, stars and block light follow it; the server keeps the real time, so crops, mob spawning and machines are unaffected. Not in dimensions without a sky (Nether, End). |
 | `debugFog` | `false` | Diagnostics: shows the fog color at each rendering stage on the F3 screen. |
 
 If a resource pack has a custom sky (for example OptiFine Custom Sky), it already covers the sky above and below you, so you can turn the fixes off if anything looks wrong.
