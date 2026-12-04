@@ -48,8 +48,9 @@ public abstract class MixinWorld {
             voidskyfix$checkedMode = mode;
             voidskyfix$checkedAt = t;
             // a locked Personal Space ignores the time: same angle at noon and midnight
-            voidskyfix$psLocked = "me.eigenraven.personalspace.world.PersonalWorldProvider"
-                .equals(w.provider.getClass().getName())
+            voidskyfix$psLocked = "me.eigenraven.personalspace.world.PersonalWorldProvider".equals(
+                w.provider.getClass()
+                    .getName())
                 && w.provider.calculateCelestialAngle(6000L, 0F) == w.provider.calculateCelestialAngle(18000L, 0F);
             voidskyfix$angle = voidskyfix$psLocked ? (mode == 2 ? 0.5F : 0.0F)
                 : w.provider.calculateCelestialAngle(mode == 2 ? 18000L : 6000L, 0F);

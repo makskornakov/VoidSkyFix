@@ -25,7 +25,9 @@ public final class VoidSkyFixConfig {
     public static boolean globalVoidFogFix = false;
     public static boolean stableCustomSkyFog = true;
     public static boolean debugFog = false;
-    /** off / day / night: the time of day drawn on this client (sky, sun, moon, stars, light); the server keeps its own. */
+    /**
+     * off / day / night: the time of day drawn on this client (sky, sun, moon, stars, light); the server keeps its own.
+     */
     public static String clientTime = "off";
     /** clientTime as a number, read on every sky call: 0 = off, 1 = day, 2 = night. */
     public static int clientTimeMode = 0;
