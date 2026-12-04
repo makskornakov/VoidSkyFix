@@ -4,7 +4,7 @@ All settings are in **Mods → Void Sky Fix → Config** and apply immediately.
 
 ## [1.0.14]
 
-- New setting **Time of day you see** (`clientTime`): `off` (default), `day` or `night`. Your client draws a fixed time of day, noon or midnight, including the sky, sun, moon, stars and block light, while the server keeps the real time. Example: Personal Space locked to day so crops grow, but you see night. Each player picks it for themselves. Not in dimensions without a sky (Nether, End). Shaders that read the world time directly may still follow the real time.
+- New setting **Time of day you see** (`clientTime`): `off` (default), `day` or `night`. Your client draws a fixed time of day, noon or midnight, including the sky, sun, moon, stars and block light, while the server keeps the real time. Example: Personal Space locked to day so crops grow, but you see night. In a dimension that locks the time itself (Personal Space always day / always night), the sky then follows the normal day/night cycle stopped at noon or midnight instead of the dimension's own sky color and star setting. Each player picks it for themselves. Not in dimensions without a sky (Nether, End). Shaders that read the world time directly may still follow the real time.
 
 ## [1.0.13]
 
