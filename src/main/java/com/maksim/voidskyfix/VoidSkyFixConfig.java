@@ -27,6 +27,8 @@ public final class VoidSkyFixConfig {
     public static boolean debugFog = false;
     /** off / day / night: the time of day drawn on this client (sky, sun, moon, stars, light); the server keeps its own. */
     public static String clientTime = "off";
+    /** clientTime as a number, read on every sky call: 0 = off, 1 = day, 2 = night. */
+    public static int clientTimeMode = 0;
 
     public static final String[] CLIENT_TIME_MODES = { "off", "day", "night" };
 
@@ -126,16 +128,9 @@ public final class VoidSkyFixConfig {
             "Time of day you see: off = real time, day = always noon, night = always midnight. Only drawn on your screen (sky, sun, moon, stars, block light); the server keeps the real time, so crops, mob spawning and machines are unaffected. Not in dimensions without a sky (Nether, End).",
             CLIENT_TIME_MODES,
             LANG + "clientTime");
+        clientTimeMode = "day".equals(clientTime) ? 1 : "night".equals(clientTime) ? 2 : 0;
 
         if (config.hasChanged()) config.save();
-    }
-
-    /** Fixed world time drawn on this client, or -1 for the real time. */
-    public static long clientTimeOverride(net.minecraft.world.World world) {
-        if (world == null || !world.isRemote || world.provider.hasNoSky) return -1;
-        if ("day".equals(clientTime)) return 6000L;
-        if ("night".equals(clientTime)) return 18000L;
-        return -1;
     }
 
     /** stableCustomSkyFog applies to this world: it has its own sky renderer (client side). */
